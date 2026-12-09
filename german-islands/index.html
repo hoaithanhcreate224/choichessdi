@@ -127,6 +127,7 @@ textarea{min-height:120px;resize:vertical}
         <label class="small">Lặp <select id="lRep" style="width:auto"><option>1</option><option selected>2</option><option>3</option></select></label>
         <label class="small">Tốc độ <select id="lRate" style="width:auto"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></label>
         <button class="pri" id="lPlay">Phát</button><button id="lStop">Dừng</button><button id="lCopy">Copy câu</button>
+        <label class="small">Giọng <select id="lEng" style="width:auto"><option value="auto">Tự động</option><option value="claude">Claude</option><option value="browser">Trình duyệt (de-DE)</option></select></label><button id="lTest">Thử giọng</button>
       </div>
       <div class="msg" id="lMsg"></div>
       <ol class="list" id="lList"></ol>
@@ -249,13 +250,14 @@ $('islSel').addEventListener('change',e=>{selIsl=e.target.value;renderAll()});
 
 /* ---------- data ---------- */
 async function boot(){
+  await sleep(0);
   try{
     db=await claude.use('db');
     sample=await claude.use('sample');tts=await claude.use('tts');dict=await claude.use('dictation');
   }catch(e){}
   if(dict)$('micBtn').classList.remove('hide');
   if(!sample){$('mkIsl').disabled=true;$('inGo').disabled=true;$('mkMsg').textContent='Trang này không gọi được Claude ở chế độ xem này — hãy mở trang trên claude.ai khi đã đăng nhập để tạo đảo.'}
-  if(!tts)$('lMsg').textContent='Trình xem này không có giọng đọc. Bấm “Copy câu” để dán vào công cụ đọc khác.';
+  voiceInfo();
   if(!db){$('status').textContent='Không kết nối được kho dữ liệu (cần đăng nhập claude.ai). Dữ liệu chưa thể lưu.';renderAll();return}
   const tm=setTimeout(()=>$('status').textContent='Kết nối chậm… dữ liệu sẽ hiện khi tải xong.',10000);
   const ok=()=>{clearTimeout(tm);$('status').textContent='Đã đồng bộ. Dữ liệu được lưu trên claude.ai, chỉ cậu xem được.'};
@@ -336,16 +338,39 @@ $('reTr').addEventListener('click',async()=>{
     $('reMsg').textContent=fx.size?`Đã sửa ${fx.size} câu.`:'Các câu đã tự nhiên rồi.'}
   catch(er){$('reMsg').textContent='Không dịch lại được: '+(er?.message||er)}
   $('reTr').disabled=false});
-function say(t,rate){if(!tts)return Promise.resolve();return tts.speak(t,{language:'de',rate:rate||1}).catch(()=>{})}
+const hasSS='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+let stopFlag=false,lastEng='';
+try{$('lEng').value=localStorage.getItem('gi-eng')||'auto'}catch(e){}
+$('lEng').addEventListener('change',()=>{try{localStorage.setItem('gi-eng',$('lEng').value)}catch(e){}voiceInfo()});
+function deVoice(){if(!hasSS)return null;const v=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));
+  return v.find(x=>/natural|premium|enhanced|neural|google/i.test(x.name))||v[0]||null}
+if(hasSS){speechSynthesis.getVoices();speechSynthesis.addEventListener?.('voiceschanged',voiceInfo)}
+function voiceInfo(){const e=$('lEng').value,dv=deVoice();
+  const parts=[];if(e!=='browser')parts.push(tts?'Giọng Claude: có':'Giọng Claude: không có ở trình xem này');
+  if(e!=='claude')parts.push(!hasSS?'Giọng trình duyệt: không có':dv?'Giọng trình duyệt: '+dv.name:'Giọng trình duyệt: chưa thấy giọng tiếng Đức (cài thêm trong cài đặt máy)');
+  $('lMsg').textContent=parts.join(' · ')}
+function ssSpeak(t,rate){return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=rate;const v=deVoice();if(v)u.voice=v;
+  u.onend=()=>res();u.onerror=e=>rej({code:'browser_'+(e.error||'error')});speechSynthesis.cancel();speechSynthesis.speak(u)})}
+async function speakDe(t,rate){rate=rate||1;const e=$('lEng').value;stopFlag=false;
+  if(e!=='browser'&&tts){try{await tts.speak(t,{language:'de',rate});lastEng='claude';return}
+    catch(er){const c=er?.code||'error';if(stopFlag||/stop/.test(c)||e==='claude')throw {code:c};if(!hasSS)throw {code:c}}}
+  if(e==='claude')throw {code:'claude_unavailable'};
+  if(!hasSS)throw {code:'no_voice'};
+  await ssSpeak(t,rate);lastEng='browser'}
+function stopSpeak(){stopFlag=true;try{tts?.stop()}catch(e){}if(hasSS)speechSynthesis.cancel()}
+const ERR={not_granted:'giọng Claude đã bị tắt trong cài đặt',busy:'đang bận (micro đang bật?)',rate_limited:'giọng Claude bị giới hạn, thử lại sau hoặc chọn giọng Trình duyệt',claude_unavailable:'trình xem này không có giọng Claude — chọn Tự động hoặc Trình duyệt',no_voice:'máy không có giọng đọc nào — dùng nút Copy câu'};
+function sayErr(er){const c=er?.code||'error';if(/^browser_/.test(c)&&!ERR[c])ERR[c]='giọng trình duyệt lỗi ('+c.slice(8)+') — thử chọn giọng Claude, hoặc mở trang bằng Chrome/Safari;';$('lMsg').textContent='Không phát được: '+(ERR[c]||c);$('status').textContent='Không phát được tiếng: '+(ERR[c]||c)}
+function say(t,rate){return speakDe(t,rate).catch(er=>{if(!stopFlag)sayErr(er)})}
+$('lTest').addEventListener('click',()=>speakDe('Hallo! Schön, dass du da bist.',1).then(()=>$('lMsg').textContent='Phát được bằng giọng '+(lastEng==='claude'?'Claude':'trình duyệt')+'.',sayErr));
 
 /* ---------- listen ---------- */
 $('lPlay').addEventListener('click',async()=>{
-  if(!tts||playing)return;const it=listenItems();if(!it.length)return;playing=true;
+  if(playing)return;const it=listenItems();if(!it.length)return;playing=true;
   const rep=+$('lRep').value,rate=+$('lRate').value;$('lMsg').textContent='Đang phát — nhại theo!';
   for(let i=0;i<it.length&&playing;i++){renderListen(i);
-    for(let r=0;r<rep&&playing;r++){try{await tts.speak(it[i].de,{language:'de',rate})}catch(er){playing=false;break}await sleep(700+it[i].de.length*30)}}
-  playing=false;$('lMsg').textContent='';renderListen()});
-$('lStop').addEventListener('click',()=>{playing=false;tts?.stop()});
+    for(let r=0;r<rep&&playing;r++){try{await speakDe(it[i].de,rate)}catch(er){if(!stopFlag)sayErr(er);playing=false;break}await sleep(700+it[i].de.length*30)}}
+  const wasErr=/Không phát/.test($('lMsg').textContent);playing=false;if(!wasErr)$('lMsg').textContent='';renderListen()});
+$('lStop').addEventListener('click',()=>{playing=false;stopSpeak()});
 $('lCopy').addEventListener('click',()=>{const t=listenItems().map(x=>x.de).join('\n');navigator.clipboard.writeText(t).then(()=>$('lMsg').textContent='Đã copy '+listenItems().length+' câu.',()=>$('lMsg').textContent='Không copy được.')});
 
 /* ---------- recall ---------- */
