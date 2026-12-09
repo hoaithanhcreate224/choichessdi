@@ -149,7 +149,9 @@ textarea{min-height:120px;resize:vertical}
     <div class="panel">
       <h2>Học trước khi xem</h2>
       <p class="mute small">Dán transcript của video/podcast tiếng Đức bạn sắp xem. Học các cụm Claude chọn ra, rồi mới xem.</p>
-      <input type="text" id="inTitle" placeholder="Tên video (vd: Easy German – Supermarkt)">
+      <input type="text" id="inUrl" placeholder="Dán link YouTube (youtu.be/… hoặc youtube.com/watch?v=…)">
+      <div class="row" style="margin:8px 0"><a id="inLink" class="hide" target="_blank" rel="noopener" href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sea);color:var(--ink);font-weight:700;text-decoration:none">Mở transcript trên youtubetotranscript.com ↗</a><span class="small mute" id="inLinkHint">Bước 1: dán link → mở trang transcript → copy toàn bộ chữ (có mốc thời gian cũng được) → dán xuống dưới.</span></div>
+      <input type="text" id="inTitle" placeholder="Tên video (vd: Review phim – Im Westen nichts Neues)">
       <textarea id="inTxt" placeholder="Dán transcript tiếng Đức vào đây…" style="margin-top:8px;min-height:180px"></textarea>
       <div class="row" style="margin-top:10px"><button class="pri" id="inGo">Chọn từ cần học</button></div>
       <div class="msg" id="inMsg"></div>
@@ -354,7 +356,7 @@ $('inGo').addEventListener('click',async()=>{
   const txt=$('inTxt').value.trim();if(!txt)return;$('inGo').disabled=true;$('inMsg').textContent='Claude đang đọc transcript…';
   const known=allItems().slice(-150).map(x=>x.de);
   const input=`Bạn giúp người Việt học tiếng Đức bằng kỹ thuật "pre-input comprehension": học từ trong transcript TRƯỚC khi xem video để hiểu 70–90%.
-Từ transcript dưới đây, chọn 15–30 từ/cụm quan trọng nhất để hiểu nội dung mà người học có lẽ chưa biết (họ đã biết các câu trong danh sách "đã biết"). Ưu tiên cụm hay lặp lại và cụm dùng được khi nói. Danh từ ghi kèm mạo từ. Với mỗi cụm, lấy câu ví dụ nguyên văn hoặc rút gọn từ transcript.
+Bỏ qua mốc thời gian, quảng cáo, lời kêu gọi đăng ký kênh. Từ transcript dưới đây, chọn 15–30 từ/cụm quan trọng nhất để hiểu nội dung mà người học có lẽ chưa biết (họ đã biết các câu trong danh sách "đã biết"). Ưu tiên cụm hay lặp lại và cụm dùng được khi nói. Danh từ ghi kèm mạo từ. Với mỗi cụm, lấy câu ví dụ nguyên văn hoặc rút gọn từ transcript.
 Trả về đúng JSON: {"summary":"tóm tắt nội dung 1–2 câu tiếng Việt","words":[{"de":"cụm tiếng Đức","vi":"nghĩa","ex":"câu ví dụ tiếng Đức từ transcript","exVi":"dịch câu ví dụ"}]}
 Đã biết: ${JSON.stringify(known)}
 Transcript:\n${txt.slice(0,24000)}`;
@@ -365,6 +367,8 @@ Transcript:\n${txt.slice(0,24000)}`;
   catch(er){$('inMsg').textContent='Không xử lý được: '+(er?.message||er)}
   $('inGo').disabled=false});
 $('inList').addEventListener('click',e=>{if(e.target.dataset.say)say(e.target.dataset.say)});
+$('inUrl').addEventListener('input',()=>{const u=$('inUrl').value.trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||u.match(/^([A-Za-z0-9_-]{11})$/);
+  $('inLink').classList.toggle('hide',!m);if(m)$('inLink').href='https://youtubetotranscript.com/transcript?v='+m[1]});
 $('inAdd').addEventListener('click',async()=>{if(!db)return;
   const pick=[...$('inList').querySelectorAll('input:checked')].map(c=>inWords[+c.dataset.i]);if(!pick.length)return;
   const items=pick.map(w=>({id:uid(),vi:String(w.exVi||w.vi),de:String(w.ex||w.de),note:`${w.de} — ${w.vi}`,box:0,due:today(),src:'input'}));
