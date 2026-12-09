@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đảo tiếng Đức</title>
+<meta name="claude:search" content="Ứng dụng học tiếng Đức theo phương pháp 'đảo ngôn ngữ': ghi câu tiếng Việt mình hay nói, Claude dịch và gom thành các đảo chủ đề, rồi nghe và nhại theo, tự nhớ lại (active recall) theo lặp lại ngắt quãng, và học trước từ vựng trong transcript video. Giao diện là một hải đồ quần đảo, đảo xanh dần khi bạn nhớ được câu. Giống Anki kết hợp nhật ký học ngoại ngữ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical coach; a daily tool that opens mid-use
+   IDEA: a sea chart of your own archipelago — every topic you talk about is an island
+   PICTURE: live SVG map; islands grow with sentences and turn green as you master them
+   COLOUR and TYPE: sea teal ground, sand islands, coral accent; Archivo 800 + Archivo
+   LAYOUT: map + today's plan first, then tabs for Ghi câu / Đảo / Nghe / Recall / Input */
+:root{color-scheme:light dark;--bg:light-dark(#d6ebea,#0a1c28);--ink:light-dark(#0c2a38,#e3f0f1);--mute:light-dark(#4b6772,#93adb5);--panel:light-dark(#ffffff,#112a3a);--line:light-dark(#b9d6d6,#21445a);--sea:light-dark(#bfe0df,#0f2a3b);--sand:#efcf88;--leaf:#4f9a5a;--coral:#e4572e;--coral-ink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:24px}h3{font-size:18px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.fig{position:relative;min-height:360px;border-radius:18px;background:var(--sea);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{background:var(--panel);border-radius:18px;padding:20px;border:1px solid var(--line)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat b{display:block;font-size:28px;font-weight:800;line-height:1}.stat span{font-size:13px;color:var(--mute)}
+.plan{list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:62px 28px minmax(0,1fr);gap:8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.plan time{font-weight:800;white-space:nowrap}.plan input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--coral)}
+.plan label{cursor:pointer}.plan small{display:block;color:var(--mute);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:none}
+button,select,input[type=text],textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button.on,button.pri{background:var(--coral);color:var(--coral-ink);border-color:var(--coral)}
+button:disabled{opacity:.5;cursor:default}
+textarea,input[type=text],select{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.x{min-height:36px;padding:0 10px;font-size:14px}
+.de{font-weight:700}.note{font-size:14px;color:var(--mute)}
+.card{text-align:center;padding:clamp(24px,5vw,56px) 20px}
+.card .vi{font-size:clamp(22px,3.4vw,32px);font-weight:800;line-height:1.2}
+.card .ans{font-size:clamp(22px,3.4vw,32px);font-weight:700;color:var(--coral);margin-top:18px;line-height:1.25}
+.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.now{background:color-mix(in srgb,var(--coral) 14%,transparent);border-radius:10px}
+.msg{margin-top:10px;font-size:14px;color:var(--mute);min-height:20px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--sea);white-space:nowrap}
+.hide{display:none!important}
+@media(max-width:860px){.top,.grid2{grid-template-columns:minmax(0,1fr)}.fig{min-height:300px}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.isl{transition:transform .3s}.isl:hover{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+  <h1>Đảo tiếng Đức</h1>
+  <p class="mute" style="margin:8px 0 0">Ghi câu bạn hay nói → Claude dịch và gom thành đảo → nghe, nhại, tự nhớ lại mỗi ngày.</p>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap top">
+  <div class="fig" id="mapBox"><svg id="map" role="img" aria-label="Hải đồ các đảo chủ đề"></svg></div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>Hôm nay</h2><span class="mute small" id="today"></span></div>
+    <div class="stats">
+      <div class="stat"><b id="sDue">–</b><span>câu đến hạn</span></div>
+      <div class="stat"><b id="sAll">–</b><span>tổng số câu</span></div>
+      <div class="stat"><b id="sNew">–</b><span>ghi chú chờ</span></div>
+      <div class="stat"><b id="sStreak">–</b><span>ngày liên tiếp</span></div>
+    </div>
+    <ul class="plan" id="plan"></ul>
+  </div>
+</div></section>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <nav id="tabs" aria-label="Chức năng">
+    <button data-t="note" class="on">Ghi câu</button>
+    <button data-t="isl">Đảo</button>
+    <button data-t="listen">Nghe &amp; nhại</button>
+    <button data-t="recall">Recall</button>
+    <button data-t="input">Học trước từ video</button>
+  </nav>
+
+  <section id="t-note" class="grid2">
+    <div class="panel">
+      <h2>Ghi câu tiếng Việt</h2>
+      <p class="mute small">Mỗi dòng một câu bạn thật sự nói hoặc nghĩ trong ngày. Dùng micro để nói to như video gợi ý.</p>
+      <textarea id="noteTxt" placeholder="Hôm nay tôi phải làm thêm giờ.&#10;Cho tôi một ly cà phê sữa, ít đá."></textarea>
+      <input type="text" id="noteCtx" placeholder="Bối cảnh (không bắt buộc): công việc, quán cà phê, bác sĩ…" style="margin-top:8px">
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="noteSave">Lưu câu</button>
+        <button id="micBtn" class="hide">Bật micro</button>
+      </div>
+      <div class="msg" id="noteMsg"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Chờ tạo đảo</h2><button class="pri" id="mkIsl">Tạo đảo ngay</button></div>
+      <p class="mute small">Bấm nút sau khi ghi xong — nên làm mỗi tối (lời nhắc 21h sẽ nhắc cậu). Claude dịch và xếp câu vào đảo hợp chủ đề.</p>
+      <div class="msg" id="mkMsg"></div>
+      <ul class="list" id="pending"></ul>
+    </div>
+  </section>
+
+  <section id="t-isl" class="hide">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2 id="islTitle">Các đảo</h2><select id="islSel" style="max-width:320px"></select></div>
+      <p class="mute small" id="islDesc"></p>
+      <ul class="list" id="islItems"></ul>
+    </div>
+  </section>
+
+  <section id="t-listen" class="hide">
+    <div class="panel">
+      <h2>Nghe &amp; nhại (shadowing)</h2>
+      <p class="mute small">Đọc to cùng lúc với giọng đọc. Nghe đến khi đoán được câu tiếp theo.</p>
+      <div class="row" style="margin:10px 0">
+        <select id="lSel" style="max-width:280px"></select>
+        <label class="small">Lặp <select id="lRep" style="width:auto"><option>1</option><option selected>2</option><option>3</option></select></label>
+        <label class="small">Tốc độ <select id="lRate" style="width:auto"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></label>
+        <button class="pri" id="lPlay">Phát</button><button id="lStop">Dừng</button><button id="lCopy">Copy câu</button>
+      </div>
+      <div class="msg" id="lMsg"></div>
+      <ol class="list" id="lList"></ol>
+    </div>
+  </section>
+
+  <section id="t-recall" class="hide">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Active recall</h2><span class="mute small" id="rLeft"></span></div>
+      <div class="card" id="rCard">
+        <div class="vi" id="rVi"></div>
+        <p class="mute small" id="rHint">Nói to câu tiếng Đức trước, rồi mới bấm Hiện đáp án (phím cách).</p>
+        <div class="ans hide" id="rDe"></div><div class="note hide" id="rNote" style="margin-top:6px"></div>
+        <div class="row" style="justify-content:center;margin-top:20px"><button class="pri" id="rShow">Hiện đáp án</button><button id="rSay" class="hide">Nghe lại</button></div>
+        <div class="grades hide" id="rGrades"><button data-g="0">1 · Chưa nhớ</button><button data-g="1">2 · Nhớ chậm</button><button data-g="2">3 · Nhớ ngay</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="t-input" class="hide grid2">
+    <div class="panel">
+      <h2>Học trước khi xem</h2>
+      <p class="mute small">Dán transcript của video/podcast tiếng Đức bạn sắp xem. Học các cụm Claude chọn ra, rồi mới xem.</p>
+      <input type="text" id="inTitle" placeholder="Tên video (vd: Easy German – Supermarkt)">
+      <textarea id="inTxt" placeholder="Dán transcript tiếng Đức vào đây…" style="margin-top:8px;min-height:180px"></textarea>
+      <div class="row" style="margin-top:10px"><button class="pri" id="inGo">Chọn từ cần học</button></div>
+      <div class="msg" id="inMsg"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Cụm cần học</h2><button id="inAdd" class="hide pri">Thêm vào Recall</button></div>
+      <p class="mute small" id="inSum"></p>
+      <ul class="list" id="inList"></ul>
+    </div>
+  </section>
+  <p class="mute small" id="status" style="margin-top:18px">Đang kết nối dữ liệu…</p>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const IV=[0,1,3,7,14,30,60];
+const PLAN=[
+ ['k1','Sáng','Nghe & nhại 20 phút','Lúc đánh răng, thay đồ — tab Nghe & nhại'],
+ ['k2','Đi đường','Nghe câu của mình 30 phút','Lái xe thì nhại to, xe buýt thì nghe thầm'],
+ ['k3','Trưa','Recall 10–15 phút','Nói to trước, kiểm tra sau'],
+ ['k4','Cả ngày','Ghi ≥ 10 câu mới','Nói to cuộc sống của mình, ghi vào tab Ghi câu'],
+ ['k5','Tối','Học trước từ video 15 phút','Từ tuần 3, 3–4 buổi/tuần: học cụm từ transcript rồi mới xem'],
+ ['k6','Trước ngủ','Recall 20 phút trở lên','Ôn trước khi ngủ giúp nhớ lâu']];
+let db=null,sample=null,tts=null,dict=null;
+let notes=[],islands=[],dayDoc={},dayVer=false,days=[];
+let tab='note',selIsl='',queue=[],cur=null,playing=false,inWords=[];
+
+$('today').textContent=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
+
+/* ---------- map ---------- */
+const svg=$('map');
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296}
+function blob(cx,cy,r,seed){let d='';const n=9;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,k=.78+.35*hash(seed+i);const x=cx+Math.cos(a)*r*k*1.25,y=cy+Math.sin(a)*r*k*.8;d+=(i?' L':'M')+x.toFixed(1)+' '+y.toFixed(1)}return d+'Z'}
+function drawMap(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  let s=`<defs><pattern id="wv" width="46" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 q11.5 -6 23 0 t23 0" fill="none" stroke="currentColor" stroke-opacity=".12"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#wv)" style="color:var(--ink)"/>`;
+  if(!islands.length){s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="16">Chưa có đảo nào — ghi vài câu rồi bấm “Tạo đảo ngay”.</text>`;svg.innerHTML=s;return}
+  const n=islands.length,cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*W/H)))),rows=Math.ceil(n/cols);
+  const cw=W/cols,ch=H/rows;
+  islands.forEach((is,i)=>{
+    const c=i%cols,r=Math.floor(i/cols),h=hash(is.id);
+    const cx=cw*(c+.5)+(h-.5)*cw*.25,cy=ch*(r+.45)+(hash(is.id+'y')-.5)*ch*.2;
+    const cnt=is.items.length,rad=Math.min(cw*.32,ch*.3,22+Math.sqrt(cnt)*7);
+    const m=cnt?is.items.reduce((a,b)=>a+Math.min(b.box||0,5),0)/(cnt*5):0;
+    const short=W<520&&is.name.length>14?is.name.slice(0,13)+'…':is.name;
+    s+=`<g class="isl" data-id="${esc(is.id)}" style="cursor:pointer"><path d="${blob(cx+4,cy+6,rad,is.id)}" fill="#000" opacity=".12"/><path d="${blob(cx,cy,rad*1.12,is.id)}" fill="#f6e3b4" opacity=".7"/><path d="${blob(cx,cy,rad,is.id)}" fill="var(--sand)"/>`;
+    if(m>0)s+=`<path d="${blob(cx,cy-rad*.05,rad*(.25+.6*m),is.id+'g')}" fill="var(--leaf)"/>`;
+    s+=`<text x="${cx}" y="${cy+rad*.8+20}" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">${esc(short)}</text><text x="${cx}" y="${cy+rad*.8+37}" text-anchor="middle" font-size="13" fill="var(--mute)">${cnt} câu · ${Math.round(m*100)}%</text></g>`;
+  });
+  svg.innerHTML=s;
+}
+const mapRO=new ResizeObserver(drawMap);mapRO.observe(svg);
+svg.addEventListener('click',e=>{const g=e.target.closest('.isl');if(g){selIsl=g.dataset.id;go('isl')}});
+
+/* ---------- tabs ---------- */
+function go(t){tab=t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.t===t);
+  for(const k of ['note','isl','listen','recall','input'])$('t-'+k).classList.toggle('hide',k!==t);
+  if(t==='recall')startRecall();renderAll()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
+
+/* ---------- render ---------- */
+const allItems=()=>islands.flatMap(is=>is.items.map(it=>({...it,isl:is.id,islName:is.name})));
+const dueItems=()=>allItems().filter(it=>(it.due||'')<=today());
+function streak(){const set=new Set(days.filter(d=>Object.values(d.done||{}).some(Boolean)).map(d=>d.id));let n=0;for(let i=set.has(today())?0:1;;i++){if(set.has(addDays(-i)))n++;else break}return n}
+function renderAll(){
+  $('sDue').textContent=dueItems().length;$('sAll').textContent=allItems().length;
+  $('sNew').textContent=notes.filter(n=>n.status==='new').length;$('sStreak').textContent=streak();
+  const done=dayDoc.done||{};
+  $('plan').innerHTML=PLAN.map(([k,t,a,b])=>`<li><time>${t}</time><input type="checkbox" id="p${k}" data-k="${k}" ${done[k]?'checked':''} ${db?'':'disabled'}><label for="p${k}">${a}<small>${b}</small></label></li>`).join('');
+  const pend=notes.filter(n=>n.status==='new').sort((a,b)=>b.at-a.at);
+  $('pending').innerHTML=pend.length?pend.map(n=>`<li><div>${esc(n.vi)}${n.ctx?` <span class="tag">${esc(n.ctx)}</span>`:''}</div><button class="x" data-del="${esc(n.id)}" aria-label="Xoá">Xoá</button></li>`).join(''):'<li class="mute">Chưa có câu nào đang chờ.</li>';
+  const opts=islands.map(is=>`<option value="${esc(is.id)}">${esc(is.name)} (${is.items.length})</option>`).join('');
+  if(!islands.find(i=>i.id===selIsl))selIsl=islands[0]?.id||'';
+  $('islSel').innerHTML=opts||'<option>Chưa có đảo</option>';$('islSel').value=selIsl;
+  const lv=$('lSel').value;$('lSel').innerHTML='<option value="__due">Câu đến hạn hôm nay</option><option value="__all">Tất cả các đảo</option>'+opts;$('lSel').value=lv&&[...$('lSel').options].some(o=>o.value===lv)?lv:(selIsl||'__due');
+  const is=islands.find(i=>i.id===selIsl);
+  $('islTitle').textContent=is?is.name:'Các đảo';$('islDesc').textContent=is?.desc||'';
+  $('islItems').innerHTML=is?is.items.map(it=>`<li><div><div class="de">${esc(it.de)}</div><div>${esc(it.vi)}</div>${it.note?`<div class="note">${esc(it.note)}</div>`:''}</div><div class="row" style="flex:none"><span class="tag">hộp ${it.box||0}</span><button class="x" data-say="${esc(it.de)}">Nghe</button><button class="x" data-rm="${esc(it.id)}">Xoá</button></div></li>`).join(''):'<li class="mute">Chưa có đảo.</li>';
+  if(!playing)renderListen();
+  drawMap();
+}
+function listenItems(){const v=$('lSel').value;if(v==='__due')return dueItems();if(v==='__all')return allItems();return (islands.find(i=>i.id===v)?.items)||[]}
+function renderListen(hi){const it=listenItems();$('lList').innerHTML=it.length?it.map((x,i)=>`<li class="${i===hi?'now':''}" style="display:block;padding:8px"><div class="de">${esc(x.de)}</div><div class="small mute">${esc(x.vi)}</div></li>`).join(''):'<li class="mute">Không có câu nào.</li>';}
+$('lSel').addEventListener('change',()=>renderListen());
+$('islSel').addEventListener('change',e=>{selIsl=e.target.value;renderAll()});
+
+/* ---------- data ---------- */
+async function boot(){
+  try{
+    db=await claude.use('db');
+    sample=await claude.use('sample');tts=await claude.use('tts');dict=await claude.use('dictation');
+  }catch(e){}
+  if(dict)$('micBtn').classList.remove('hide');
+  if(!sample){$('mkIsl').disabled=true;$('inGo').disabled=true;$('mkMsg').textContent='Trang này không gọi được Claude ở chế độ xem này — hãy mở trang trên claude.ai khi đã đăng nhập để tạo đảo.'}
+  if(!tts)$('lMsg').textContent='Trình xem này không có giọng đọc. Bấm “Copy câu” để dán vào công cụ đọc khác.';
+  if(!db){$('status').textContent='Không kết nối được kho dữ liệu (cần đăng nhập claude.ai). Dữ liệu chưa thể lưu.';renderAll();return}
+  const tm=setTimeout(()=>$('status').textContent='Kết nối chậm… dữ liệu sẽ hiện khi tải xong.',10000);
+  const ok=()=>{clearTimeout(tm);$('status').textContent='Đã đồng bộ. Dữ liệu được lưu trên claude.ai, chỉ cậu xem được.'};
+  const err=e=>{clearTimeout(tm);$('status').textContent='Lỗi tải dữ liệu: '+(e?.message||e)};
+  db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>({id:d.id,...d.data()}));ok();renderAll()},err);
+  db.collection('islands').onSnapshot(s=>{islands=s.docs.map(d=>({id:d.id,...d.data(),items:[...(d.data().items||[])]})).sort((a,b)=>(a.at||0)-(b.at||0));ok();if(tab==='recall'&&!cur)startRecall();renderAll()},err);
+  db.collection('days').onSnapshot(s=>{days=s.docs.map(d=>({id:d.id,...d.data()}));const t=days.find(d=>d.id===today());dayDoc=t||{};dayVer=!s.metadata?.fromCache;renderAll()},err);
+}
+boot();
+
+$('plan').addEventListener('change',async e=>{const k=e.target.dataset.k;if(!k||!db)return;
+  const done={...(dayDoc.done||{}),[k]:e.target.checked};dayDoc={...dayDoc,done};renderAll();
+  try{await db.collection('days').doc(today()).set({...dayDoc,done})}catch(er){$('status').textContent='Không lưu được: '+er.message}});
+
+/* ---------- notes ---------- */
+$('noteSave').addEventListener('click',async()=>{
+  const lines=$('noteTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
+  if(!db){$('noteMsg').textContent='Chưa kết nối dữ liệu.';return}
+  const ctx=$('noteCtx').value.trim();$('noteSave').disabled=true;
+  try{for(const vi of lines)await db.collection('notes').doc(uid()).set({vi,ctx,at:Date.now(),status:'new'});
+    $('noteTxt').value='';$('noteMsg').textContent=`Đã lưu ${lines.length} câu.`}
+  catch(er){$('noteMsg').textContent='Không lưu được: '+er.message}
+  $('noteSave').disabled=false});
+$('pending').addEventListener('click',async e=>{const id=e.target.dataset.del;if(id&&db)try{await db.collection('notes').doc(id).delete()}catch(er){}});
+let micOn=false;
+$('micBtn').addEventListener('click',()=>{
+  if(micOn){dict.stop().catch(()=>{});return}
+  dict.start().catch(er=>{$('noteMsg').textContent=er?.code==='not_granted'?'Micro chưa được cho phép — bạn vẫn gõ được.':'Không bật được micro.';if(er?.code==='not_granted')$('micBtn').classList.add('hide')});
+});
+if(true){const hook=()=>{if(!dict)return setTimeout(hook,500);
+  dict.onState(({state})=>{micOn=state==='listening';$('micBtn').textContent=micOn?'Dừng micro':'Bật micro';$('micBtn').classList.toggle('on',micOn)});
+  dict.onFinal(({text})=>{const t=$('noteTxt');t.value+=(t.value&&!t.value.endsWith('\n')?'\n':'')+text.trim()})};hook()}
+
+/* ---------- make islands ---------- */
+const ISL_RULES=`Bạn là gia sư tiếng Đức cho người Việt, theo phương pháp "language islands": học nguyên câu cá nhân hoá, không học từ rời.
+Nhiệm vụ: dịch các ghi chú tiếng Việt sang tiếng Đức nói tự nhiên hằng ngày và gom chúng thành đảo chủ đề.
+Quy tắc: dùng "du" mặc định, "Sie" khi bối cảnh là công sở trang trọng, bác sĩ, cơ quan, người lạ lớn tuổi. Chuyện đã xảy ra dùng Perfekt. Nếu ghi chú chỉ là một từ hoặc cụm, viết thành một câu hoàn chỉnh hữu ích. Ghi chú có nhiều câu thì tách thành nhiều mục. "note" là một dòng tiếng Việt ngắn chỉ ra mẫu đáng chú ý (mạo từ + giống của danh từ chính, trật tự động từ, cách 3/4, động từ tách) hoặc để trống. Xếp vào đảo có sẵn nếu hợp (dùng đúng id), nếu không thì tạo đảo mới với id null, tên tiếng Việt ngắn 1–3 từ và desc một câu. Mỗi ghi chú phải xuất hiện đúng một lần qua noteId.
+Trả về đúng JSON: {"islands":[{"id":string|null,"name":string,"desc":string,"items":[{"noteId":string,"vi":string,"de":string,"note":string}]}]}`;
+$('mkIsl').addEventListener('click',async()=>{
+  const pend=notes.filter(n=>n.status==='new');if(!pend.length){$('mkMsg').textContent='Không có câu nào đang chờ.';return}
+  $('mkIsl').disabled=true;$('mkMsg').textContent=`Claude đang dịch ${pend.length} câu…`;
+  try{
+    const input=ISL_RULES+'\n\nĐảo có sẵn: '+JSON.stringify(islands.map(i=>({id:i.id,name:i.name,desc:i.desc||''})))+'\n\nGhi chú: '+JSON.stringify(pend.slice(0,60).map(n=>({noteId:n.id,vi:n.vi,ctx:n.ctx||''})));
+    const out=await sample.json(input,{modelTier:'default'});
+    let added=0;const used=new Set();
+    for(const g of out?.islands||[]){
+      const items=(g.items||[]).filter(x=>x&&x.de&&x.vi).map(x=>{used.add(x.noteId);return{id:uid(),vi:String(x.vi),de:String(x.de),note:String(x.note||''),box:0,due:today(),src:'note'}});
+      if(!items.length)continue;added+=items.length;
+      const ex=islands.find(i=>i.id===g.id);
+      if(ex){const snap=await db.collection('islands').doc(ex.id).get();const d=snap.exists?snap.data():{name:ex.name,items:[]};await db.collection('islands').doc(ex.id).set({...d,items:[...(d.items||[]),...items]})}
+      else await db.collection('islands').doc(uid()).set({name:String(g.name||'Đảo mới'),desc:String(g.desc||''),items,at:Date.now()});
+    }
+    for(const n of pend)if(used.has(n.id))await db.collection('notes').doc(n.id).update({status:'done'});
+    $('mkMsg').textContent=`Xong: thêm ${added} câu tiếng Đức.`;
+  }catch(er){$('mkMsg').textContent=er?.code==='rate_limited'?'Claude đang bận, thử lại sau ít phút.':'Không tạo được đảo: '+(er?.message||er)}
+  $('mkIsl').disabled=false});
+
+/* ---------- island edits ---------- */
+async function patchItem(islId,itemId,fn){const ref=db.collection('islands').doc(islId);const snap=await ref.get();if(!snap.exists)return;const d=snap.data();await ref.set({...d,items:fn([...(d.items||[])],itemId)})}
+$('islItems').addEventListener('click',async e=>{
+  if(e.target.dataset.say)say(e.target.dataset.say);
+  if(e.target.dataset.rm&&db)try{await patchItem(selIsl,e.target.dataset.rm,(a,id)=>a.filter(x=>x.id!==id))}catch(er){}});
+function say(t,rate){if(!tts)return Promise.resolve();return tts.speak(t,{language:'de',rate:rate||1}).catch(()=>{})}
+
+/* ---------- listen ---------- */
+$('lPlay').addEventListener('click',async()=>{
+  if(!tts||playing)return;const it=listenItems();if(!it.length)return;playing=true;
+  const rep=+$('lRep').value,rate=+$('lRate').value;$('lMsg').textContent='Đang phát — nhại theo!';
+  for(let i=0;i<it.length&&playing;i++){renderListen(i);
+    for(let r=0;r<rep&&playing;r++){try{await tts.speak(it[i].de,{language:'de',rate})}catch(er){playing=false;break}await sleep(700+it[i].de.length*30)}}
+  playing=false;$('lMsg').textContent='';renderListen()});
+$('lStop').addEventListener('click',()=>{playing=false;tts?.stop()});
+$('lCopy').addEventListener('click',()=>{const t=listenItems().map(x=>x.de).join('\n');navigator.clipboard.writeText(t).then(()=>$('lMsg').textContent='Đã copy '+listenItems().length+' câu.',()=>$('lMsg').textContent='Không copy được.')});
+
+/* ---------- recall ---------- */
+function startRecall(){queue=dueItems().sort(()=>Math.random()-.5).slice(0,60);nextCard()}
+function nextCard(){
+  cur=queue.shift()||null;['rDe','rNote','rGrades','rSay'].forEach(k=>$(k).classList.add('hide'));$('rShow').classList.remove('hide');$('rHint').classList.remove('hide');
+  $('rLeft').textContent=cur?`còn ${queue.length+1} câu`:'';
+  if(!cur){$('rVi').textContent=allItems().length?'Hết câu đến hạn hôm nay. Tuyệt!':'Chưa có câu nào — hãy ghi câu và tạo đảo trước.';$('rShow').classList.add('hide');$('rHint').classList.add('hide');return}
+  $('rVi').textContent=cur.vi;
+}
+function reveal(){if(!cur)return;$('rDe').textContent=cur.de;$('rNote').textContent=cur.note||'';
+  ['rDe','rNote','rGrades','rSay'].forEach(k=>$(k).classList.remove('hide'));$('rShow').classList.add('hide');say(cur.de)}
+async function grade(g){if(!cur||!db)return;const c=cur;
+  let box=c.box||0;box=g===0?0:g===1?Math.max(1,box):Math.min(box+1,IV.length-1);
+  const due=g===0?today():addDays(IV[box]);if(g===0)queue.push({...c,box});
+  nextCard();
+  try{await patchItem(c.isl,c.id,(a,id)=>a.map(x=>x.id===id?{...x,box,due}:x));
+    const n=(dayDoc.recall||0)+1;dayDoc={...dayDoc,recall:n};await db.collection('days').doc(today()).set(dayDoc)}catch(er){$('status').textContent='Không lưu được kết quả: '+er.message}}
+$('rShow').addEventListener('click',reveal);$('rSay').addEventListener('click',()=>cur&&say(cur.de));
+$('rGrades').addEventListener('click',e=>{const g=e.target.closest('button')?.dataset.g;if(g!=null)grade(+g)});
+document.addEventListener('keydown',e=>{if(tab!=='recall'||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();if($('rGrades').classList.contains('hide'))reveal()}
+  else if(['1','2','3'].includes(e.key)&&!$('rGrades').classList.contains('hide'))grade(+e.key-1)});
+
+/* ---------- pre-input ---------- */
+$('inGo').addEventListener('click',async()=>{
+  const txt=$('inTxt').value.trim();if(!txt)return;$('inGo').disabled=true;$('inMsg').textContent='Claude đang đọc transcript…';
+  const known=allItems().slice(-150).map(x=>x.de);
+  const input=`Bạn giúp người Việt học tiếng Đức bằng kỹ thuật "pre-input comprehension": học từ trong transcript TRƯỚC khi xem video để hiểu 70–90%.
+Từ transcript dưới đây, chọn 15–30 từ/cụm quan trọng nhất để hiểu nội dung mà người học có lẽ chưa biết (họ đã biết các câu trong danh sách "đã biết"). Ưu tiên cụm hay lặp lại và cụm dùng được khi nói. Danh từ ghi kèm mạo từ. Với mỗi cụm, lấy câu ví dụ nguyên văn hoặc rút gọn từ transcript.
+Trả về đúng JSON: {"summary":"tóm tắt nội dung 1–2 câu tiếng Việt","words":[{"de":"cụm tiếng Đức","vi":"nghĩa","ex":"câu ví dụ tiếng Đức từ transcript","exVi":"dịch câu ví dụ"}]}
+Đã biết: ${JSON.stringify(known)}
+Transcript:\n${txt.slice(0,24000)}`;
+  try{const out=await sample.json(input,{modelTier:'default'});inWords=(out?.words||[]).filter(w=>w&&w.de);
+    $('inSum').textContent=out?.summary||'';
+    $('inList').innerHTML=inWords.map((w,i)=>`<li><label style="display:flex;gap:10px;cursor:pointer"><input type="checkbox" data-i="${i}" checked style="width:22px;height:22px;flex:none;accent-color:var(--coral)"><span><span class="de">${esc(w.de)}</span> — ${esc(w.vi)}<br><span class="small mute">${esc(w.ex)} · ${esc(w.exVi)}</span></span></label><button class="x" data-say="${esc(w.ex||w.de)}">Nghe</button></li>`).join('');
+    $('inAdd').classList.toggle('hide',!inWords.length);$('inMsg').textContent=`Học ${inWords.length} cụm này, rồi mới xem video.`}
+  catch(er){$('inMsg').textContent='Không xử lý được: '+(er?.message||er)}
+  $('inGo').disabled=false});
+$('inList').addEventListener('click',e=>{if(e.target.dataset.say)say(e.target.dataset.say)});
+$('inAdd').addEventListener('click',async()=>{if(!db)return;
+  const pick=[...$('inList').querySelectorAll('input:checked')].map(c=>inWords[+c.dataset.i]);if(!pick.length)return;
+  const items=pick.map(w=>({id:uid(),vi:String(w.exVi||w.vi),de:String(w.ex||w.de),note:`${w.de} — ${w.vi}`,box:0,due:today(),src:'input'}));
+  const name='Video: '+($('inTitle').value.trim()||today());
+  try{await db.collection('islands').doc(uid()).set({name,desc:'Cụm học trước từ transcript',items,at:Date.now()});$('inMsg').textContent=`Đã thêm ${items.length} câu vào đảo “${name}”.`;$('inAdd').classList.add('hide')}
+  catch(er){$('inMsg').textContent='Không lưu được: '+er.message}});
+
+renderAll();
+}
+</script>
+</body>
+</html>
