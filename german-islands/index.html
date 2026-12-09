@@ -113,6 +113,7 @@ textarea{min-height:120px;resize:vertical}
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2 id="islTitle">Các đảo</h2><select id="islSel" style="max-width:320px"></select></div>
       <p class="mute small" id="islDesc"></p>
+      <div class="row"><button id="reTr">Dịch lại cho tự nhiên hơn</button><span class="msg" id="reMsg" style="margin:0"></span></div>
       <ul class="list" id="islItems"></ul>
     </div>
   </section>
@@ -289,16 +290,25 @@ if(true){const hook=()=>{if(!dict)return setTimeout(hook,500);
   dict.onFinal(({text})=>{const t=$('noteTxt');t.value+=(t.value&&!t.value.endsWith('\n')?'\n':'')+text.trim()})};hook()}
 
 /* ---------- make islands ---------- */
+const STYLE=`PHONG CÁCH DỊCH — quan trọng nhất:
+- Dịch Ý và Ý ĐỊNH của câu, KHÔNG dịch từng chữ. Hỏi: "một người Đức 25–35 tuổi sẽ nói câu này thế nào với bạn bè/đồng nghiệp?" rồi viết đúng câu đó.
+- Văn nói hằng ngày (gesprochene Alltagssprache), không phải văn viết hay sách giáo khoa: dùng tiểu từ tình thái khi người bản địa sẽ dùng (mal, doch, halt, eben, ja, schon, echt, eigentlich), rút gọn thường gặp (hab, gibt's, geht's, 'n/'ne, nö/jo chỉ khi rất thân mật), câu cụt tự nhiên ("Bin gleich da.", "Keine Ahnung.").
+- Thành ngữ, cảm thán, câu than tiếng Việt → tìm câu tương đương mà người Đức thật sự nói ("mệt muốn xỉu" → "Ich bin total fertig.", "kệ đi" → "Egal." / "Lass mal.", "ngại quá" → "Ist mir echt unangenehm.").
+- Chọn từ người bản địa hay dùng, không phải từ điển: "Ich hab Hunger" (không "Ich bin hungrig"), "Ich hätte gern einen Kaffee" (không "Gib mir einen Kaffee"), "Das Meeting hätte auch 'ne Mail sein können", "Was machst du so?", "Bock haben" khi hợp ngữ cảnh.
+- Không thêm thông tin, không bỏ sắc thái (bực, đùa, lịch sự, mỉa mai). Mức độ suồng sã khớp với câu gốc và bối cảnh; không dùng tiếng lóng quá đà hay phương ngữ vùng.
+- Tự kiểm tra trước khi trả lời: nếu câu nghe giống Google Dịch, viết lại.
+- "note": một dòng tiếng Việt ngắn. Nếu dùng dạng rút gọn/tiểu từ thì ghi dạng chuẩn và sắc thái (vd: "hab = habe; 'mal' làm câu nhẹ nhàng hơn"); nếu không thì chỉ mẫu đáng chú ý (mạo từ + giống danh từ chính, động từ cuối câu, cách 3/4, động từ tách) hoặc để trống.`;
 const ISL_RULES=`Bạn là gia sư tiếng Đức cho người Việt, theo phương pháp "language islands": học nguyên câu cá nhân hoá, không học từ rời.
-Nhiệm vụ: dịch các ghi chú tiếng Việt sang tiếng Đức nói tự nhiên hằng ngày và gom chúng thành đảo chủ đề.
-Quy tắc: dùng "du" mặc định, "Sie" khi bối cảnh là công sở trang trọng, bác sĩ, cơ quan, người lạ lớn tuổi. Chuyện đã xảy ra dùng Perfekt. Nếu ghi chú chỉ là một từ hoặc cụm, viết thành một câu hoàn chỉnh hữu ích. Ghi chú có nhiều câu thì tách thành nhiều mục. "note" là một dòng tiếng Việt ngắn chỉ ra mẫu đáng chú ý (mạo từ + giống của danh từ chính, trật tự động từ, cách 3/4, động từ tách) hoặc để trống. Xếp vào đảo có sẵn nếu hợp (dùng đúng id), nếu không thì tạo đảo mới với id null, tên tiếng Việt ngắn 1–3 từ và desc một câu. Mỗi ghi chú phải xuất hiện đúng một lần qua noteId.
+Nhiệm vụ: dịch các ghi chú tiếng Việt sang tiếng Đức như người bản địa nói hằng ngày và gom chúng thành đảo chủ đề.
+${STYLE}
+Quy tắc khác: dùng "du" mặc định, "Sie" khi bối cảnh là công sở trang trọng, bác sĩ, cơ quan, người lạ lớn tuổi. Chuyện đã xảy ra dùng Perfekt. Nếu ghi chú chỉ là một từ hoặc cụm, viết thành một câu hoàn chỉnh hữu ích. Ghi chú có nhiều câu thì tách thành nhiều mục. Xếp vào đảo có sẵn nếu hợp (dùng đúng id), nếu không thì tạo đảo mới với id null, tên tiếng Việt ngắn 1–3 từ và desc một câu. Mỗi ghi chú phải xuất hiện đúng một lần qua noteId.
 Trả về đúng JSON: {"islands":[{"id":string|null,"name":string,"desc":string,"items":[{"noteId":string,"vi":string,"de":string,"note":string}]}]}`;
 $('mkIsl').addEventListener('click',async()=>{
   const pend=notes.filter(n=>n.status==='new');if(!pend.length){$('mkMsg').textContent='Không có câu nào đang chờ.';return}
   $('mkIsl').disabled=true;$('mkMsg').textContent=`Claude đang dịch ${pend.length} câu…`;
   try{
     const input=ISL_RULES+'\n\nĐảo có sẵn: '+JSON.stringify(islands.map(i=>({id:i.id,name:i.name,desc:i.desc||''})))+'\n\nGhi chú: '+JSON.stringify(pend.slice(0,60).map(n=>({noteId:n.id,vi:n.vi,ctx:n.ctx||''})));
-    const out=await sample.json(input,{modelTier:'default'});
+    const out=await sample.json(input,{modelTier:'complex'});
     let added=0;const used=new Set();
     for(const g of out?.islands||[]){
       const items=(g.items||[]).filter(x=>x&&x.de&&x.vi).map(x=>{used.add(x.noteId);return{id:uid(),vi:String(x.vi),de:String(x.de),note:String(x.note||''),box:0,due:today(),src:'note'}});
@@ -317,6 +327,15 @@ async function patchItem(islId,itemId,fn){const ref=db.collection('islands').doc
 $('islItems').addEventListener('click',async e=>{
   if(e.target.dataset.say)say(e.target.dataset.say);
   if(e.target.dataset.rm&&db)try{await patchItem(selIsl,e.target.dataset.rm,(a,id)=>a.filter(x=>x.id!==id))}catch(er){}});
+$('reTr').addEventListener('click',async()=>{
+  const is=islands.find(i=>i.id===selIsl);if(!is||!is.items.length||!sample||!db)return;
+  $('reTr').disabled=true;$('reMsg').textContent='Claude đang rà lại '+is.items.length+' câu…';
+  try{const input=`Bạn là người Đức bản địa, đang sửa bản dịch cho người Việt học tiếng Đức.\n${STYLE}\nVới mỗi mục dưới đây (câu tiếng Việt "vi" và bản dịch hiện tại "de"), nếu bản dịch nghe cứng, giống dịch máy hoặc không phải cách người bản địa nói hằng ngày thì viết lại; nếu đã tự nhiên thì bỏ qua. Giữ nguyên "du"/"Sie" trừ khi sai bối cảnh.\nTrả về đúng JSON: {"fix":[{"id":string,"de":string,"note":string}]} chỉ gồm các mục đã sửa.\nMục: ${JSON.stringify(is.items.slice(0,80).map(x=>({id:x.id,vi:x.vi,de:x.de})))}`;
+    const out=await sample.json(input,{modelTier:'complex'});const fx=new Map((out?.fix||[]).filter(f=>f&&f.id&&f.de).map(f=>[f.id,f]));
+    if(fx.size)await patchItem(is.id,null,a=>a.map(x=>fx.has(x.id)?{...x,de:String(fx.get(x.id).de),note:String(fx.get(x.id).note||'')}:x));
+    $('reMsg').textContent=fx.size?`Đã sửa ${fx.size} câu.`:'Các câu đã tự nhiên rồi.'}
+  catch(er){$('reMsg').textContent='Không dịch lại được: '+(er?.message||er)}
+  $('reTr').disabled=false});
 function say(t,rate){if(!tts)return Promise.resolve();return tts.speak(t,{language:'de',rate:rate||1}).catch(()=>{})}
 
 /* ---------- listen ---------- */
@@ -356,7 +375,7 @@ $('inGo').addEventListener('click',async()=>{
   const txt=$('inTxt').value.trim();if(!txt)return;$('inGo').disabled=true;$('inMsg').textContent='Claude đang đọc transcript…';
   const known=allItems().slice(-150).map(x=>x.de);
   const input=`Bạn giúp người Việt học tiếng Đức bằng kỹ thuật "pre-input comprehension": học từ trong transcript TRƯỚC khi xem video để hiểu 70–90%.
-Bỏ qua mốc thời gian, quảng cáo, lời kêu gọi đăng ký kênh. Từ transcript dưới đây, chọn 15–30 từ/cụm quan trọng nhất để hiểu nội dung mà người học có lẽ chưa biết (họ đã biết các câu trong danh sách "đã biết"). Ưu tiên cụm hay lặp lại và cụm dùng được khi nói. Danh từ ghi kèm mạo từ. Với mỗi cụm, lấy câu ví dụ nguyên văn hoặc rút gọn từ transcript.
+Bỏ qua mốc thời gian, quảng cáo, lời kêu gọi đăng ký kênh. Từ transcript dưới đây, chọn 15–30 từ/cụm quan trọng nhất để hiểu nội dung mà người học có lẽ chưa biết (họ đã biết các câu trong danh sách "đã biết"). Ưu tiên cụm hay lặp lại và cụm dùng được khi nói. Danh từ ghi kèm mạo từ. Với mỗi cụm, lấy câu ví dụ nguyên văn hoặc rút gọn từ transcript. "vi" và "exVi" dịch sang tiếng Việt tự nhiên như người Việt nói (dịch ý, không dịch từng chữ); nếu cụm là thành ngữ hay tiếng lóng thì giải thích sắc thái ngắn gọn trong "vi".
 Trả về đúng JSON: {"summary":"tóm tắt nội dung 1–2 câu tiếng Việt","words":[{"de":"cụm tiếng Đức","vi":"nghĩa","ex":"câu ví dụ tiếng Đức từ transcript","exVi":"dịch câu ví dụ"}]}
 Đã biết: ${JSON.stringify(known)}
 Transcript:\n${txt.slice(0,24000)}`;
